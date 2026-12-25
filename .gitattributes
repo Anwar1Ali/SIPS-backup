@@ -1,0 +1,5 @@
+* text=auto
+# Git hooks are shell scripts: they break with Windows line endings.
+.githooks/* text eol=lf
+# Keep the test boards byte for byte as they came.
+tests/fixtures/** -text
