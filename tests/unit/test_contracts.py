@@ -5,6 +5,8 @@ import pytest
 
 from sips.contracts import (
     AlignmentStatus,
+    DesignElement,
+    ElementType,
     ImageAsset,
     LayerRole,
     Side,
@@ -23,6 +25,14 @@ def test_a_design_without_an_outline_has_no_board_rect():
     without_outline = tuple(x for x in design.layers if x.role != LayerRole.OUTLINE)
 
     assert replace(design, layers=without_outline).board_rect is None
+
+
+def test_net_and_pad_names_are_optional():
+    # Many Gerber files have no names, so a reader must be able to leave them out.
+    element = DesignElement("top_copper-1", ElementType.PAD, ())
+
+    assert element.net_name is None
+    assert element.pad_name is None
 
 
 def test_alignment_error_in_millimetres():
