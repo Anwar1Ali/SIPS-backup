@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stops a commit that contains a file bigger than 5 MB (scans, datasets, weights).
+limit=5000000
+git diff --cached --name-only --diff-filter=AM | (
+  status=0
+  while IFS= read -r file; do
+    size=$(git cat-file -s ":$file")
+    if [ "$size" -gt "$limit" ]; then
+      echo "$file is bigger than 5 MB. Put it in the shared data folder, not in Git." >&2
+      status=1
+    fi
+  done
+  exit $status
+)
