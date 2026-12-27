@@ -6,17 +6,20 @@
 
 ```mermaid
 flowchart LR
+    U[ui] <--> W[workflow]
     G[Gerber files] --> D[design]
-    D -->|Design| U[ui]
     S[Scan file] --> I[imaging]
-    I -->|ImageAsset| A[detection]
-    D -->|Design| I
-    I -->|AlignmentRecord| U
-    I -->|ImageAsset| U
-    A -->|AIResult| U
+    D -->|Design| W
+    I -->|"ImageAsset, AlignmentRecord"| W
+    W -->|DetectionRequest| A[detection]
+    A -->|AIResult| W
 ```
 
-فالواجهة مثلًا لا تعرف شيئًا عن ملفات Gerber، بل تعرف `Design` فقط. وإن أضفنا قراءة KiCad لاحقًا، فلن تتغير الواجهة.
+تطلب الواجهة كل خطوة من `workflow`، وهو يعرف الترتيب ويوصل النتائج بين المكونات. فالواجهة مثلًا لا تعرف شيئًا عن ملفات Gerber، بل تعرف `Design` فقط. وإن أضفنا قراءة KiCad لاحقًا، فلن تتغير الواجهة.
+
+## أين أوصل الجزء الذي كتبته؟
+
+في `src/sips/app.py`. هو الملف الوحيد الذي يعرف الأصناف الحقيقية، وفيه الآن الخدمات الوهمية. عندما تنهي قارئ Gerber مثلًا، ضع صنفك مكان `FakeDesignSource` في سطره، ولا يتغير شيء آخر.
 
 ## العقود الأربعة
 
@@ -28,6 +31,8 @@ flowchart LR
 | `ImageAsset` | صورة مسح لوجه واحد، ودقتها | `imaging` | `contracts/image.py` |
 | `AlignmentRecord` | موضع الصورة على التصميم، ومقدار الخطأ | `imaging` | `contracts/alignment.py` |
 | `AIResult` | عيب محتمل كما أخرجه النموذج: نوعه وثقته وموضعه في الصورة | `detection` | `contracts/detection.py` |
+
+ومعها `DetectionRequest`، وهو ما يستلمه الكاشف: الصورة، ومعها التصميم والمحاذاة لمن يحتاجهما.
 
 ثلاثة أمور تفيدك عند قراءتها:
 
@@ -61,9 +66,10 @@ for element in copper.elements:
 
 هذه البيانات لتجربة الكود فقط. لا تحكم بها على دقة النظام.
 
-## قاعدتان يفحصهما الاختبار
+## ثلاث قواعد يفحصها الاختبار
 
 1. لا يستورد PySide6 إلا المجلد `ui`. السبب في [القرار 0001](adr/0001-pyside6-and-gerbonara.md).
 2. لا تستورد العقود شيئًا من بقية المجلدات.
+3. لا يستورد مكون مكونًا آخر، بل العقود فقط. وتستورد `ui` معها `workflow`. السبب في [القرار 0003](adr/0003-independent-parts.md).
 
-إن خالفت إحداهما، يفشل `tests/unit/test_architecture.py` ويخبرك بالملف.
+إن خالفت إحداها، يفشل `tests/unit/test_architecture.py` ويخبرك بالملف.

@@ -3,7 +3,14 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-from sips.contracts import AIResult, AlignmentRecord, Design, ImageAsset, Side
+from sips.contracts import (
+    AIResult,
+    AlignmentRecord,
+    Design,
+    DetectionRequest,
+    ImageAsset,
+    Side,
+)
 from sips.samples.data import sample_ai_results, sample_alignment, sample_design, sample_image
 
 
@@ -13,7 +20,7 @@ class FakeDesignSource:
 
 
 class FakeImageSource:
-    def load(self, file: Path, side: Side) -> ImageAsset:
+    def acquire(self, side: Side) -> ImageAsset:
         return sample_image(side)
 
 
@@ -23,5 +30,5 @@ class FakeAlignmentService:
 
 
 class FakeAIModelAdapter:
-    def detect(self, image: ImageAsset) -> list[AIResult]:
-        return sample_ai_results(image.side)
+    def detect(self, request: DetectionRequest) -> list[AIResult]:
+        return sample_ai_results(request.image.side)

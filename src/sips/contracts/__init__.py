@@ -15,7 +15,7 @@ from sips.contracts.design import (
     LayerRole,
     Side,
 )
-from sips.contracts.detection import AIResult, DefectClass
+from sips.contracts.detection import AIResult, DefectClass, DetectionRequest
 from sips.contracts.geometry import Circle, Point, Polygon, Rect, Shape, Stroke, Transform
 from sips.contracts.image import ImageAsset
 from sips.contracts.interfaces import (
@@ -35,6 +35,7 @@ __all__ = [
     "Design",
     "DesignElement",
     "DesignIssue",
+    "DetectionRequest",
     "ElementType",
     "IAIModelAdapter",
     "IAlignmentService",
