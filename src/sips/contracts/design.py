@@ -32,11 +32,17 @@ class ElementType(Enum):
 
 @dataclass(frozen=True, slots=True)
 class DesignElement:
-    """One thing the designer drew. Most elements have one shape; a complex pad has several."""
+    """One thing the designer drew. Most elements have one shape; a complex pad has several.
+
+    ``net_name`` and ``pad_name`` say what the copper is connected to. Many Gerber files do not
+    carry them, so every user of this class must also work when they are None.
+    """
 
     element_id: str  # unique in the whole design, for example "top_copper-17"
     element_type: ElementType
     shapes: tuple[Shape, ...]
+    net_name: str | None = None  # the electrical net, for example "GND"
+    pad_name: str | None = None  # component and pin, for example "U9.2". Only pads have one.
 
 
 @dataclass(frozen=True, slots=True)
