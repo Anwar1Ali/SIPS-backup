@@ -12,7 +12,7 @@ from typing import Protocol
 
 from sips.contracts.alignment import AlignmentRecord
 from sips.contracts.design import Design, Side
-from sips.contracts.detection import AIResult
+from sips.contracts.detection import AIResult, DetectionRequest
 from sips.contracts.image import ImageAsset
 
 
@@ -23,8 +23,12 @@ class IDesignSource(Protocol):
 
 
 class IImageSource(Protocol):
-    def load(self, file: Path, side: Side) -> ImageAsset:
-        """Load the scan of one side of a board."""
+    def acquire(self, side: Side) -> ImageAsset:
+        """Get the image of one side of a board.
+
+        Where it comes from is the source's own business: a file source is created with its path,
+        and a scanner or a camera with its own settings.
+        """
         ...
 
 
@@ -35,6 +39,6 @@ class IAlignmentService(Protocol):
 
 
 class IAIModelAdapter(Protocol):
-    def detect(self, image: ImageAsset) -> list[AIResult]:
-        """Find the possible defects in a scan."""
+    def detect(self, request: DetectionRequest) -> list[AIResult]:
+        """Find the possible defects in ``request.image``."""
         ...

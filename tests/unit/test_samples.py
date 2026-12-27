@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from sips.contracts import (
+    DetectionRequest,
     IAIModelAdapter,
     IAlignmentService,
     IDesignSource,
@@ -37,9 +38,9 @@ def test_from_files_to_a_defect_on_the_board(side, defect):
     model: IAIModelAdapter = FakeAIModelAdapter()
 
     design = design_source.read([Path("board.gtl")])
-    image = image_source.load(Path("scan.png"), side)
+    image = image_source.acquire(side)
     alignment = aligner.align(design, image)
-    result = model.detect(image)[0]
+    result = model.detect(DetectionRequest(image, design, alignment))[0]
     place = alignment.board_to_image.inverse().apply_to_rect(result.box_px)
 
     assert result.image_id == alignment.image_id == image.image_id

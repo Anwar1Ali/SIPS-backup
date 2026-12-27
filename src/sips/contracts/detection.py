@@ -1,11 +1,14 @@
-"""Contract 4: a possible defect, exactly as the AI model reported it."""
+"""Contract 4: what a detector is given, and a possible defect exactly as it reported it."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
 
+from sips.contracts.alignment import AlignmentRecord
+from sips.contracts.design import Design
 from sips.contracts.geometry import Rect
+from sips.contracts.image import ImageAsset
 
 
 class DefectClass(Enum):
@@ -19,6 +22,19 @@ class DefectClass(Enum):
     HOLE_PAD_DEFECT = "hole_pad_defect"
     PIN_HOLE = "pin_hole"
     SCRATCH_FOREIGN = "scratch_foreign"
+
+
+@dataclass(frozen=True, slots=True)
+class DetectionRequest:
+    """Everything a detector may look at.
+
+    The AI model needs only the image. Comparing the scan with the design needs all three. When a
+    detector needs something new, add an optional field here: the other detectors stay as they are.
+    """
+
+    image: ImageAsset
+    design: Design | None = None
+    alignment: AlignmentRecord | None = None
 
 
 @dataclass(frozen=True, slots=True)

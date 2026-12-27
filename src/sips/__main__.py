@@ -2,7 +2,7 @@
 
 import sys
 
-from sips.ui.app import run
+from sips.app import main
 
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(main())

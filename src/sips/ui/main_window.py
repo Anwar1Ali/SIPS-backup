@@ -3,10 +3,13 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QMainWindow
 
+from sips.workflow import InspectionWorkflow
+
 
 class MainWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, workflow: InspectionWorkflow) -> None:
         super().__init__()
+        self.workflow = workflow  # the only way from the screens to the rest of the system
         self.setWindowTitle("SIPS")
         self.resize(1200, 800)
 
