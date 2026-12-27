@@ -2,6 +2,10 @@
 
 Contracts import nothing from the other SIPS packages. A change here affects everyone, so tell
 the team about it in the next meeting.
+
+Every id of a design, image, alignment or result must be unique on every computer, not only on
+this one: make it with ``uuid.uuid4()``, never with a counter. Then records from several stations
+can be put together later.
 """
 
 from sips.contracts.alignment import AlignmentMethod, AlignmentRecord, AlignmentStatus
