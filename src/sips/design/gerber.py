@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+import uuid
 from collections.abc import Sequence
 from pathlib import Path
 
-from gerbonara import GerberFile
+from gerbonara import MM, GerberFile
+from gerbonara import graphic_primitives as primitives
 from gerbonara.graphic_objects import Arc, Flash, Line, Region
 
 from sips.contracts import (
@@ -73,10 +75,9 @@ class GerberDesignSource:
             if role not in present:
                 issues.append(DesignIssue(IssueCode.LAYER_MISSING, role=role))
 
-        design_id = paths[0].parent.name if paths else "design"
         return Design(
-            design_id=design_id,
-            name=design_id,
+            design_id=str(uuid.uuid4()),
+            name=paths[0].parent.name if paths else "design",
             source_format="gerber",
             layers=tuple(layers),
             issues=tuple(issues),
@@ -140,12 +141,9 @@ def _shapes_of(obj, scale: float) -> list[Shape]:
     if isinstance(obj, Arc):
         return [_arc_stroke(obj, scale, dark)]
 
-    if isinstance(obj, Flash):
-        return _flash_shapes(obj, scale, dark)
-
-    if isinstance(obj, Region):
-        poly = _region_polygon(obj, scale, dark)
-        return [poly] if poly is not None else []
+    if isinstance(obj, Flash | Region):
+        # gerbonara expands every aperture, macros included, into simple primitives in mm.
+        return [_shape_of(primitive) for primitive in obj.to_primitives(unit=MM)]
 
     return []
 
@@ -173,85 +171,44 @@ def _arc_stroke(arc, scale: float, dark: bool, segments: int = 24) -> Stroke:
 
 
 def _arc_points(arc, scale: float, segments: int) -> tuple[Point, ...]:
-    cx, cy = arc.center
-    x1, y1 = arc.p1
-    x2, y2 = arc.p2
-    radius = math.hypot(x1 - cx, y1 - cy)
-    start = math.atan2(y1 - cy, x1 - cx)
-    end = math.atan2(y2 - cy, x2 - cx)
-    if arc.clockwise:
+    points = _sample_arc(arc.center, arc.p1, arc.p2, arc.clockwise, segments)
+    return tuple(_point(p, scale) for p in points)
+
+
+def _sample_arc(center, p1, p2, clockwise: bool, segments: int = 24) -> list[tuple[float, float]]:
+    cx, cy = center
+    radius = math.hypot(p1[0] - cx, p1[1] - cy)
+    start = math.atan2(p1[1] - cy, p1[0] - cx)
+    end = math.atan2(p2[1] - cy, p2[0] - cx)
+    if clockwise:
         while end >= start:
             end -= 2 * math.pi
     else:
         while end <= start:
             end += 2 * math.pi
 
-    points = []
-    for i in range(segments + 1):
-        angle = start + (end - start) * i / segments
-        points.append(
-            Point(
-                (cx + radius * math.cos(angle)) * scale,
-                (cy + radius * math.sin(angle)) * scale,
-            )
-        )
-    return tuple(points)
+    angles = (start + (end - start) * i / segments for i in range(segments + 1))
+    return [(cx + radius * math.cos(t), cy + radius * math.sin(t)) for t in angles]
 
 
-def _flash_shapes(flash, scale: float, dark: bool) -> list[Shape]:
-    ap = flash.aperture
-    x = flash.x * scale
-    y = flash.y * scale
-    name = type(ap).__name__
+def _shape_of(primitive) -> Shape:
+    dark = bool(primitive.polarity_dark)
 
-    if name == "CircleAperture":
-        return [Circle(Point(x, y), float(ap.diameter) * scale, dark=dark)]
+    if isinstance(primitive, primitives.Circle):
+        return Circle(Point(primitive.x, primitive.y), 2 * primitive.r, dark=dark)
 
-    if name in ("RectangleAperture", "ObroundAperture"):
-        w = float(ap.w) * scale
-        h = float(ap.h) * scale
-        return [
-            Polygon(
-                points=(
-                    Point(x - w / 2, y - h / 2),
-                    Point(x + w / 2, y - h / 2),
-                    Point(x + w / 2, y + h / 2),
-                    Point(x - w / 2, y + h / 2),
-                ),
-                dark=dark,
-            )
-        ]
+    if isinstance(primitive, primitives.Line):  # round ends, as in an obround pad
+        ends = (Point(primitive.x1, primitive.y1), Point(primitive.x2, primitive.y2))
+        return Stroke(points=ends, width=primitive.width, dark=dark)
 
-    if name == "PolygonAperture":
-        verts = [Point(x + vx * scale, y + vy * scale) for vx, vy in ap.vertices]
-        return [Polygon(points=tuple(verts), dark=dark)]
-
-    return []
-
-
-def _region_polygon(region, scale: float, dark: bool) -> Polygon | None:
-    points: list[Point] = []
-    parts = (
-        getattr(region, "objects", None)
-        or getattr(region, "outline", None)
-        or getattr(region, "points", None)
-        or []
-    )
-
-    if parts and all(isinstance(p, (tuple, list)) for p in parts):
-        return Polygon(points=tuple(_point(p, scale) for p in parts), dark=dark)
-
-    for part in parts:
-        if isinstance(part, Arc):
-            points.extend(_arc_points(part, scale, segments=24))
-        elif isinstance(part, Line):
-            if not points:
-                points.append(_point(part.p1, scale))
-            points.append(_point(part.p2, scale))
-
-    if not points:
-        return None
-    return Polygon(points=tuple(points), dark=dark)
+    points: list[tuple[float, float]] = []
+    for p1, p2, (clockwise, center) in primitive.to_arc_poly().segments:
+        if clockwise is None:
+            points.extend((p1, p2))
+        else:
+            points.extend(_sample_arc(center, p1, p2, clockwise))
+    unique = [p for i, p in enumerate(points) if i == 0 or p != points[i - 1]]
+    return Polygon(points=tuple(Point(*p) for p in unique), dark=dark)
 
 
 def _point(xy, scale: float) -> Point:
