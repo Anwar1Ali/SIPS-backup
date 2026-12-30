@@ -28,7 +28,7 @@ ALLOWED = {
 JOINING_FILES = {"__init__.py", "__main__.py", "app.py"}
 
 # The only package that may import each of these libraries.
-HOME_OF_LIBRARY = {"PySide6": "ui", "shiboken6": "ui", "gerbonara": "design"}
+HOME_OF_LIBRARY = {"PySide6": "ui", "shiboken6": "ui", "gerbonara": "design", "PIL": "imaging"}
 
 
 def imports_of(file: Path) -> set[str]:

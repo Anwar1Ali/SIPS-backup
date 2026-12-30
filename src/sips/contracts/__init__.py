@@ -21,7 +21,7 @@ from sips.contracts.design import (
 )
 from sips.contracts.detection import AIResult, DefectClass, DetectionRequest
 from sips.contracts.geometry import Circle, Point, Polygon, Rect, Shape, Stroke, Transform
-from sips.contracts.image import ImageAsset
+from sips.contracts.image import ImageAsset, ImageError, ImageErrorCode
 from sips.contracts.interfaces import (
     IAIModelAdapter,
     IAlignmentService,
@@ -46,6 +46,8 @@ __all__ = [
     "IDesignSource",
     "IImageSource",
     "ImageAsset",
+    "ImageError",
+    "ImageErrorCode",
     "IssueCode",
     "Layer",
     "LayerRole",

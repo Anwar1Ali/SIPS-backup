@@ -2,3 +2,7 @@
 
 Implements ``IImageSource`` and ``IAlignmentService``.
 """
+
+from sips.imaging.file_source import FileImageSource
+
+__all__ = ["FileImageSource"]

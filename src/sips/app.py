@@ -2,17 +2,17 @@ from pathlib import Path
 
 from sips.contracts import IImageSource
 from sips.design import GerberDesignSource
+from sips.imaging import FileImageSource
 from sips.samples import (
     FakeAIModelAdapter,
     FakeAlignmentService,
-    FakeImageSource,
 )
 from sips.ui.app import run
 from sips.workflow import InspectionWorkflow
 
 
 def image_from_file(file: Path) -> IImageSource:
-    return FakeImageSource()
+    return FileImageSource(file)
 
 
 def build_workflow() -> InspectionWorkflow:
