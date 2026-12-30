@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 
 import numpy as np
 
@@ -40,3 +41,17 @@ class ImageAsset:
     @property
     def pixels_per_mm(self) -> float:
         return self.dpi / 25.4
+
+
+class ImageErrorCode(Enum):
+    """Why an image could not be used. The UI turns the code into a text to show."""
+
+    FILE_DAMAGED = "file_damaged"  # missing, not an image, or cut short
+    DPI_MISSING = "dpi_missing"  # the file does not say how big a pixel is
+
+
+class ImageError(Exception):
+    def __init__(self, code: ImageErrorCode, file_name: str) -> None:
+        super().__init__(f"{code.value}: {file_name}")
+        self.code = code
+        self.file_name = file_name
